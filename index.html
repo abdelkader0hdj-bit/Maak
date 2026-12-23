@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="معاك"><meta name="theme-color" content="#2e2a58">
+<title>معاك · Avec toi</title>
+<meta name="claude:search" content="تطبيق دراسة لشخصين بالعربية والفرنسية: أهداف اليوم، مؤقت المذاكرة، معرفة إن كان رفيقك يدرس الآن، ورسائل تشجيع. A cozy two-person study companion with goals and a timer.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@400;500;700;800&display=swap">
+<style>
+/* layout: two lit windows (me, you) on top, then timer, goals, note */
+:root{--bg:#f4f1fb;--card:#fff;--fg:#2b2650;--mute:#6f6a8f;--line:#e3def3;--accent:#6b55c9;--on:#fff;--night:#2e2a58;--lamp:#ffd27a;--dim:#4a4578;--sky:#d9d4f5;--f:"Baloo Bhaijaan 2",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17152b;--card:#211e3b;--fg:#eeebff;--mute:#a9a4c9;--line:#35315a;--accent:#a996ff;--on:#17152b;--night:#0f0d20;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17152b;--card:#211e3b;--fg:#eeebff;--mute:#a9a4c9;--line:#35315a;--accent:#a996ff;--on:#17152b;--night:#0f0d20;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:16px/1.6 var(--f);padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+main{max-width:520px;margin:auto;padding-block:16px 32px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:28px;font-weight:800}h2{margin:0 0 8px;font-size:18px}
+button,input,textarea{font:inherit;color:inherit;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:8px 14px;min-width:0}
+button{cursor:pointer}button.p{background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.5}:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.card{background:var(--card);border-radius:22px;padding:16px}
+.sky{background:var(--night);color:#eeebff;border-radius:26px;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
+.win{width:100%;max-width:130px;aspect-ratio:4/5;margin:auto;border-radius:70px 70px 12px 12px;background:var(--dim);border:5px solid #d9d4f5;display:flex;align-items:end;justify-content:center;font-size:44px;padding-bottom:8px;box-sizing:border-box;transition:background .5s,box-shadow .5s}
+.on .win{background:var(--lamp);box-shadow:0 0 36px rgba(255,210,122,.65)}
+.who{font-weight:700;margin-top:8px;overflow-wrap:anywhere}.st{font-size:14px;opacity:.85}
+#clock{font-size:52px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums;direction:ltr}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>input{flex:1}.wide{width:100%}
+ul{list-style:none;padding:0;margin:0 0 8px}li{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+li label{flex:1;display:flex;gap:10px;min-width:0;overflow-wrap:anywhere}li input{accent-color:var(--accent);width:20px}.done span{text-decoration:line-through;color:var(--mute)}
+li button{border:0;background:none;padding:0 6px;color:var(--mute)}
+.mute{color:var(--mute);font-size:14px;margin:4px 0}
+textarea{width:100%;box-sizing:border-box}footer{text-align:center}
+</style>
+<style>:root{color-scheme:light dark;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}body{margin:0}[hidden]{display:none!important}</style>
+</head><body>
+<main>
+<header><h1 data-t="title"></h1><button id="lang"></button></header>
+<p class="mute" id="status" role="status"></p>
+<section class="card" id="intro" hidden><h2 data-t="ask"></h2><form class="row" id="nameForm"><input id="name" maxlength="20" required><button class="p" data-t="go"></button></form></section>
+<section class="card" id="letterBox" hidden><h2 data-t="letter"></h2><p id="letterText" style="white-space:pre-wrap;margin:0"></p></section>
+<section class="sky">
+<div id="meSide"><div class="win">📚</div><div class="who" id="meName"></div><div class="st" id="meSt"></div></div>
+<div id="youSide"><div class="win">🩺</div><div class="who" id="youName"></div><div class="st" id="youSt"></div></div>
+</section>
+<section class="card"><div id="clock">00:00</div><button class="p wide" id="toggle"></button><p class="mute" id="totals"></p></section>
+<section class="card"><h2 data-t="mine"></h2><ul id="goals"></ul><form class="row" id="goalForm"><input id="goal" maxlength="80" required><button data-t="add"></button></form></section>
+<section class="card"><h2 data-t="theirs"></h2><ul id="yourGoals"></ul></section>
+<section class="card"><h2 data-t="cheer"></h2><p id="got"></p><div class="row" id="cheers"></div></section>
+<section class="card" id="writeLetter" hidden><h2 data-t="write"></h2><textarea id="letterIn" rows="4" maxlength="1000"></textarea><button id="saveLetter" data-t="save"></button></section>
+<footer class="mute" data-t="foot"></footer>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const T={ar:{title:"معاك",full:"هذه الغرفة مكتملة: فيها شخصان.",install:"على الآيفون: اضغطي زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»، ثم افتحي التطبيق من الأيقونة.",ask:"ما اسمك؟",go:"ادخل",mine:"أهدافي اليوم",theirs:"أهداف رفيقي",cheer:"كلمة تشجيع",add:"أضف",start:"ابدأ الدراسة",stop:"خذ استراحة",studying:"يدرس الآن ✨",rest:"في استراحة",me:"أنا",you:"رفيقي",wait:"لم ينضم بعد",today:"اليوم",week:"آخر 7 أيام",done:"أهداف منجزة",none:"لا أهداف بعد. ابدأ بهدف صغير.",noneY:"لم تُكتب أهداف بعد.",nomsg:"لا رسائل بعد.",solo:"وضع فردي: يُحفظ على هذا الجهاز فقط، ولا يرى أحدكما الآخر.",load:"جارٍ التحميل…",err:"تعذّر الحفظ أو التحميل. تحقّق من الاتصال ومن صلاحية التعديل.",letter:"رسالة لكِ 💌",write:"رسالتك لها",save:"احفظ الرسالة",saved:"حُفظت ✓",ph:"مثلاً: مراجعة فصل واحد",foot:"صُنع بكل حب، كي لا ندرس وحدنا 🤍",c:["أنا فخور بك 🤍","هيا نكمل معاً 💪","خذ استراحة وارتَح ☕","حلمنا قريب 🌟"]},
+fr:{title:"Avec toi",full:"Cette salle est complète : deux personnes.",install:"Sur iPhone : bouton Partager, puis « Sur l’écran d’accueil », et ouvre l’application depuis l’icône.",ask:"Ton prénom ?",go:"Entrer",mine:"Mes objectifs du jour",theirs:"Ses objectifs",cheer:"Un mot doux",add:"Ajouter",start:"Commencer à réviser",stop:"Faire une pause",studying:"Révise en ce moment ✨",rest:"En pause",me:"Moi",you:"Mon binôme",wait:"Pas encore là",today:"Aujourd'hui",week:"7 derniers jours",done:"objectifs atteints",none:"Aucun objectif. Commence petit.",noneY:"Pas encore d'objectifs.",nomsg:"Pas encore de message.",solo:"Mode solo : enregistré sur cet appareil seulement, vous ne vous voyez pas.",load:"Chargement…",err:"Échec. Vérifie la connexion et le droit de modification.",letter:"Une lettre pour toi 💌",write:"Ta lettre pour elle",save:"Enregistrer",saved:"Enregistré ✓",ph:"Ex : réviser un chapitre",foot:"Fait avec amour, pour ne plus réviser seuls 🤍",c:["Fierté 🤍","On continue ensemble 💪","Fais une pause ☕","Notre rêve est proche 🌟"]}};
+const $=id=>document.getElementById(id),MAX=3*3600e3;
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+let lang=store.get("lang")||"ar",me={name:"",goals:[],days:{},since:0,cheer:null},you=null,db=null,uid=null,owner=false,ready=false,dirty=false,saving=false,status="load",letter="";
+const t=k=>T[lang][k];
+const day=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const elapsed=p=>p&&p.since?Math.max(0,Math.min(Date.now()-p.since,MAX)):0;
+const live=p=>!!(p&&p.since&&Date.now()-p.since<MAX);
+const today=p=>((p&&p.days&&p.days[day()])||0)+(p&&p.since&&day(new Date(p.since))===day()?elapsed(p):0);
+function week(p){let s=0;for(let i=0;i<7;i++){const d=new Date();d.setDate(d.getDate()-i);s+=(p.days||{})[day(d)]||0}return s+elapsed(p)}
+const hm=ms=>{const m=Math.floor(ms/60000);return Math.floor(m/60)+"h "+String(m%60).padStart(2,"0")};
+function list(el,p,mine){el.textContent="";const g=((p&&p.goals)||[]).filter(x=>x.day===day()||!x.done);
+ if(!g.length){const li=document.createElement("li");li.className="mute";li.textContent=t(mine?"none":"noneY");el.append(li);return}
+ g.forEach(x=>{const li=document.createElement("li"),l=document.createElement("label"),c=document.createElement("input"),s=document.createElement("span");li.className=x.done?"done":"";c.type="checkbox";c.checked=!!x.done;c.disabled=!mine||!ready;s.textContent=x.t;s.dir="auto";l.append(c,s);li.append(l);
+  if(mine){c.onchange=()=>{x.done=c.checked;x.day=day();save()};const b=document.createElement("button");b.textContent="✕";b.setAttribute("aria-label","delete "+x.t);b.onclick=()=>{me.goals=me.goals.filter(y=>y!==x);save()};li.append(b)}el.append(li)})}
+function side(k,p,fallback){$(k+"Side").className=live(p)?"on":"";$(k+"Name").textContent=(p&&p.name)||fallback;$(k+"St").textContent=p?(live(p)?t("studying"):t("rest"))+" · "+hm(today(p)):t("wait")}
+function tick(){side("me",me,t("me"));side("you",you,t("you"));const s=Math.floor(elapsed(me)/1000),h=Math.floor(s/3600);$("clock").textContent=(h?h+":":"")+String(Math.floor(s/60)%60).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+ const n=(me.goals||[]).filter(x=>x.done&&x.day===day()).length;$("totals").textContent=t("today")+": "+hm(today(me))+" · "+t("week")+": "+hm(week(me))+" · "+n+" "+t("done")}
+function render(){document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+ $("lang").textContent=lang==="ar"?"Français":"العربية";$("goal").placeholder=t("ph");$("status").textContent=status?t(status):"";
+ $("intro").hidden=!ready||!!me.name;$("toggle").textContent=me.since?t("stop"):t("start");$("toggle").disabled=!ready;$("goalForm").querySelector("button").disabled=!ready;
+ list($("goals"),me,true);list($("yourGoals"),you,false);
+ $("got").textContent=you&&you.cheer?you.cheer.text:t("nomsg");
+ $("cheers").textContent="";t("c").forEach(x=>{const b=document.createElement("button");b.textContent=x;b.disabled=!ready||!db;b.setAttribute("aria-pressed",me.cheer&&me.cheer.text===x);if(me.cheer&&me.cheer.text===x)b.className="p";b.onclick=()=>{me.cheer={text:x,at:Date.now()};save()};$("cheers").append(b)});
+ $("letterBox").hidden=owner||!letter;$("letterText").textContent=letter;$("writeLetter").hidden=!(owner&&db);tick()}
+async function flush(){if(saving)return;saving=true;while(dirty){dirty=false;try{await db.doc("members/"+uid).set(JSON.parse(JSON.stringify(me)));status=""}catch{status="err"}}saving=false;render()}
+function save(){if(!ready)return;if(db){dirty=true;flush()}else store.set("me",JSON.stringify(me));render()}
+function solo(){db=null;try{Object.assign(me,JSON.parse(store.get("me"))||{})}catch{}ready=true;status="solo";render()}
+$("lang").onclick=()=>{lang=lang==="ar"?"fr":"ar";store.set("lang",lang);render()};
+$("nameForm").onsubmit=e=>{e.preventDefault();me.name=$("name").value.trim();save()};
+$("goalForm").onsubmit=e=>{e.preventDefault();const v=$("goal").value.trim();if(!v||!ready)return;me.goals.push({t:v,done:false,day:day()});$("goal").value="";save()};
+$("toggle").onclick=()=>{if(me.since){const k=day(new Date(me.since));me.days[k]=(me.days[k]||0)+elapsed(me);me.since=0}else me.since=Date.now();save()};
+$("saveLetter").onclick=async()=>{try{await db.doc("letter/main").set({text:$("letterIn").value.trim()});$("saveLetter").textContent=t("saved")}catch{status="err";render()}};
+render();setInterval(tick,1000);
+(async()=>{
+if(navigator.standalone===false){status="install";render();return}
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+const fail=e=>{console.error(e);status="err";render()};
+try{
+ firebase.initializeApp({apiKey:"AIzaSyCp1mK8fjZU6RsmpGQ26ZbzBGRJw5Nx30I",authDomain:"maak-3569f.firebaseapp.com",projectId:"maak-3569f",storageBucket:"maak-3569f.firebasestorage.app",messagingSenderId:"757370245251",appId:"1:757370245251:web:db305d0ac58723da6acbb6"});
+ const auth=firebase.auth(),fs=firebase.firestore();
+ const user=await new Promise((ok,no)=>{const off=auth.onAuthStateChanged(u=>{off();u?ok(u):auth.signInAnonymously().then(c=>ok(c.user),no)},no)});
+ uid=user.uid;
+ const room=fs.doc("room/main");
+ const uids=await fs.runTransaction(async tx=>{const r=await tx.get(room);let l=r.exists?r.data().uids:[];if(!l.includes(uid)&&l.length<2){l=[...l,uid];tx.set(room,{uids:l})}return l});
+ if(!uids.includes(uid)){status="full";render();return}
+ owner=uids[0]===uid;db=fs;
+ db.collection("members").onSnapshot({includeMetadataChanges:true},s=>{const mine=s.docs.find(x=>x.id===uid);if(!ready&&!mine&&s.metadata.fromCache)return;
+  if(mine&&!dirty&&!saving)me=Object.assign({name:"",goals:[],days:{},since:0,cheer:null},JSON.parse(JSON.stringify(mine.data())));
+  const o=s.docs.find(x=>x.id!==uid);you=o?o.data():null;ready=true;if(status!=="err"||mine)status="";render()},fail);
+ let first=true;db.doc("letter/main").onSnapshot(s=>{letter=s.exists?s.data().text||"":"";if(owner&&first&&letter){$("letterIn").value=letter;first=false}render()},fail);
+}catch(e){fail(e)}})();
+</script>
+</body></html>
